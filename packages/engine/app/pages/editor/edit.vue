@@ -284,7 +284,7 @@ const collectionLabel = (c: string) => (te(`editor.collections.${c}`) ? t(`edito
               </dl>
             </details>
 
-            <section :aria-label="t('editor.submit.title')" class="flex flex-col gap-3 rounded-md border border-default bg-muted p-4">
+            <section :aria-label="t('editor.submit.title')" class="flex flex-col gap-3 rounded-md border border-default p-4">
               <h2 class="font-label font-semibold text-highlighted">
                 {{ pr ? t('editor.submit.title_pr', { n: pr }) : t('editor.submit.title') }}
               </h2>

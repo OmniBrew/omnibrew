@@ -57,6 +57,8 @@ const editLink = (path: string) => ({ path: '/editor/edit', query: { path } })
           <p class="mt-2 max-w-2xl text-muted">
             {{ t('editor.intro') }}
           </p>
+          <!-- The UI strings, admins only (Luke's answer 7). -->
+          <UButton v-if="editor.isAdmin" class="mt-3" size="sm" variant="outline" icon="i-lucide-languages" :label="t('editor.strings.title')" to="/editor/strings" />
         </RecordHeader>
         <UPageBody>
           <div v-if="state === 'loading'" class="flex justify-center py-16">

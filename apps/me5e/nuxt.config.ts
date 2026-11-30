@@ -79,7 +79,7 @@ export default defineNuxtConfig({
 
   nitro: {
     prerender: {
-      routes: ['/characters', '/characters/sheet', '/characters/builder', '/bookmarks', '/homebrew', '/homebrew/my-homebrew', '/homebrew/view', '/homebrew/edit', '/editor', '/editor/edit', '/editor/edits'],
+      routes: ['/characters', '/characters/sheet', '/characters/builder', '/bookmarks', '/homebrew', '/homebrew/my-homebrew', '/homebrew/view', '/homebrew/edit', '/editor', '/editor/edit', '/editor/edits', '/editor/strings'],
       // Content links to pages that never existed (the live site 404s too; plan/14).
       ignore: ['/guide/encounter-creation'],
     },
