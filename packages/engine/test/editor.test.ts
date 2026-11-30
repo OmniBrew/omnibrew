@@ -68,6 +68,13 @@ describe('record files', () => {
     expect(writeRecordFile(recordFile(fileRecord(file, 'charge'), false))).toBe(lf)
   })
 
+  it('keeps YAML dates through the JSON form model', () => {
+    const text = ['---', 'title: v0.4.1', 'date: 2017-01-09', '---', 'Notes.', ''].join('\n')
+    const record = JSON.parse(JSON.stringify(fileRecord(readRecordFile(text), 'v0-4-1')))
+    expect(record.date).toBe('2017-01-09')
+    expect(writeRecordFile(recordFile(record, false))).toBe(text)
+  })
+
   it('reports YAML errors and an unterminated front matter', () => {
     expect(readRecordFile('---\nname: [oops\n---\n').errors.length).toBeGreaterThan(0)
     expect(readRecordFile('---\nname: x\n').unterminated).toBe(true)

@@ -87,11 +87,14 @@ function setPath(target: Obj, path: FieldPath, value: unknown) {
   else node[last] = value
 }
 
+/** A copy of JSON data (records are JSON: not `structuredClone`, which throws on Vue's reactive proxies). */
+const copy = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)) as T)
+
 /** Applies the mod's picks: `true` at a conflict's index takes mine, otherwise theirs stays. */
 export function resolveConflicts(result: MergeResult, takeMine: boolean[]): Obj {
-  const out = structuredClone(result.merged)
+  const out = copy(result.merged)
   result.conflicts.forEach((c, i) => {
-    if (takeMine[i]) setPath(out, c.path, structuredClone(c.mine))
+    if (takeMine[i]) setPath(out, c.path, copy(c.mine))
   })
   return out
 }

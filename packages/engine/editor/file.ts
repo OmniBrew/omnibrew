@@ -1,4 +1,4 @@
-import { parseFrontMatter, stringifyRecord, toCrlf } from '../content/format'
+import { parseFrontMatter, parseYaml, stringifyRecord, stringifyYaml, toCrlf } from '../content/format'
 
 /**
  * A record file as the editor holds it (plan/33 §1.4): the front matter's fields in their
@@ -40,13 +40,40 @@ export function writeRecordFile(file: RecordFile): string {
   return file.crlf ? toCrlf(text) : text
 }
 
-/** The record as validators and the rules take it: fields plus `id` and `body`. */
+/**
+ * YAML dates (`date: 2017-01-09`, changelog) as `YYYY-MM-DD` strings. The form model is
+ * plain JSON (the editor copies it through JSON), where a `Date` becomes a full timestamp
+ * and would change the file; the writer prints the day string back exactly as it was.
+ */
+export function plainDates<T>(value: T): T {
+  if (value instanceof Date) return value.toISOString().slice(0, 10) as T
+  if (Array.isArray(value)) return value.map(plainDates) as T
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plainDates(v)])) as T
+  return value
+}
+
+/** The record as the forms, validators and the rules take it: fields plus `id` and `body`, plain JSON. */
 export function fileRecord(file: Pick<RecordFile, 'attributes' | 'body'>, id: string): Record<string, unknown> {
-  return { ...file.attributes, id, ...(file.body.trim() ? { body: file.body } : {}) }
+  return { ...plainDates(file.attributes), id, ...(file.body.trim() ? { body: file.body } : {}) }
 }
 
 /** The record's fields and body back as a file (`id` is the file name, never a field). */
 export function recordFile(record: Record<string, unknown>, crlf: boolean): RecordFile {
   const { id: _id, body, ...attributes } = record
   return { attributes, body: typeof body === 'string' ? body : '', crlf }
+}
+
+/** A record's fields as the YAML between its `---` lines (the editor's "Fields (YAML)" tab). */
+export function fieldsYaml(record: Record<string, unknown>): string {
+  const { id: _id, body: _body, ...attributes } = record
+  return Object.keys(attributes).length ? stringifyYaml(attributes) : ''
+}
+
+/** Reads the "Fields (YAML)" tab back: the fields, or the first YAML error. */
+export function readFieldsYaml(text: string): { fields: Record<string, unknown> } | { error: string } {
+  const { value, errors } = parseYaml(text.replace(/\r\n?/g, '\n'))
+  if (errors.length) return { error: errors[0]! }
+  if (value === null || value === undefined) return { fields: {} }
+  if (typeof value !== 'object' || Array.isArray(value) || value instanceof Date) return { error: 'the fields must be "key: value" lines' }
+  return { fields: plainDates(value as Record<string, unknown>) }
 }
