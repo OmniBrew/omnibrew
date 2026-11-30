@@ -84,10 +84,36 @@ describe.skipIf(!has)('content editor on ME content (local)', () => {
     expect(checkEditPath(sources, DEFAULT_EDITOR_ACCESS, 'messages/en.yml', ['editors']).ok).toBe(false)
   })
 
+  it('the content-only forms (plan/33 piece 5): real collections, real fields, labels with strings', () => {
+    const hb = me5eDefinition.homebrew!
+    const kinds = hb.contentKinds ?? []
+    const strings = flattenMessages(readFileSync(join(contentRoot, 'messages/en.yml'), 'utf8'))
+    const has = (k: string) => strings.has(k)
+    expect(kinds.length).toBeGreaterThan(10)
+    for (const kind of kinds) {
+      expect(sources[kind.collection], kind.collection).toBeDefined()
+      expect(hb.kinds.some(k => k.collection === kind.collection), `${kind.collection} must not be a homebrew kind`).toBe(false)
+      const used = new Set([...(loaded.records.get(kind.collection)?.values() ?? [])].flatMap(r => Object.keys(r)))
+      for (const g of kind.groups) {
+        expect(has(g.title), g.title).toBe(true)
+        for (const field of g.fields) {
+          expect(used.has(field.path.split('.')[0]!), `${kind.collection}.${field.path}`).toBe(true)
+          expect(has(field.label), field.label).toBe(true)
+          if (field.help) expect(has(field.help), field.help).toBe(true)
+          const input = field.input as { labels?: string, options?: unknown[] }
+          if (input.labels?.startsWith('editor.')) for (const o of input.options ?? []) expect(has(input.labels.replace('{v}', String(o))), `${input.labels} ${o}`).toBe(true)
+        }
+      }
+      // A real record of the collection, put through every field of its form unchanged, still validates.
+      const sample = [...(loaded.records.get(kind.collection)?.values() ?? [])][0]!
+      expect(validateRecord(game, kind.collection, sample, loaded.records, { content: true }).filter(i => i.severity !== 'info'), kind.collection).toEqual([])
+    }
+  })
+
   it('every string the editor pages use exists, and every collection has a name', () => {
     const strings = flattenMessages(readFileSync(join(contentRoot, 'messages/en.yml'), 'utf8'))
     const pages = resolve(__dirname, '../../../packages/engine/app')
-    const sourceText = ['pages/editor/index.vue', 'pages/editor/edit.vue', 'pages/editor/edits.vue', 'pages/editor/strings.vue', 'pages/editor/new.vue', 'components/editor/Yaml.vue', 'components/editor/PagePreview.vue', 'components/site/AccountButton.vue']
+    const sourceText = ['pages/editor/index.vue', 'pages/editor/edit.vue', 'pages/editor/edits.vue', 'pages/editor/strings.vue', 'pages/editor/new.vue', 'components/editor/Yaml.vue', 'components/homebrew/Effects.vue', 'components/editor/PagePreview.vue', 'components/site/AccountButton.vue']
       .map(f => readFileSync(join(pages, f), 'utf8')).join(' ')
     const keys = [...new Set([...sourceText.matchAll(/'(editor\.[a-z_.]+)'/g)].map(m => m[1]!))]
     const dynamic = [

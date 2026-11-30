@@ -81,6 +81,11 @@ export interface EffectTemplate {
 
 export interface HomebrewDefinition {
   kinds: HomebrewKindDef[]
+  /**
+   * Forms only the content editor uses (plan/33 §1.5): collections players can't write as
+   * homebrew (class features, traits, manual pages…), in the same form data.
+   */
+  contentKinds?: HomebrewKindDef[]
   /** The effects "Add effect" offers, in order. */
   effects: EffectTemplate[]
 }
