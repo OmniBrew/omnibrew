@@ -3,7 +3,8 @@
  * definition the rules engine runs, the old-character migrator for imports, and ME's
  * sheet panels and resource displays. Only the character pages import this module.
  */
-import type { ImportReport, LegacyImporter, LegacyLocalData, SheetParts } from '@omnibrew/engine/app/game-client'
+import type { EditorParts, ImportReport, LegacyImporter, LegacyLocalData, SheetParts } from '@omnibrew/engine/app/game-client'
+import { defineAsyncComponent } from 'vue'
 import Consumables from './components/me/sheet/Consumables.vue'
 import Reputation from './components/me/sheet/Reputation.vue'
 import ResourceBarrier from './components/me/sheet/ResourceBarrier.vue'
@@ -39,3 +40,17 @@ export const sheet: SheetParts = {
 }
 
 export { meHomebrewParts as homebrew } from '../game/homebrew-preview'
+
+/**
+ * The content editor's page preview (plan/33 §1.6): ME's record page components by collection,
+ * loaded only when the preview shows one (the character pages import this module too).
+ */
+export const editor: EditorParts = {
+  pages: {
+    powers: { component: defineAsyncComponent(() => import('./components/me/PowerInfo.vue')), prop: 'power' },
+    weapons: { component: defineAsyncComponent(() => import('./components/me/WeaponInfo.vue')), prop: 'weapon' },
+    armor: { component: defineAsyncComponent(() => import('./components/me/ArmorInfo.vue')), prop: 'armor' },
+    gear: { component: defineAsyncComponent(() => import('./components/me/GearInfo.vue')), prop: 'gear' },
+    mods: { component: defineAsyncComponent(() => import('./components/me/ModInfo.vue')), prop: 'mod' },
+  },
+}

@@ -87,7 +87,7 @@ describe.skipIf(!has)('content editor on ME content (local)', () => {
   it('every string the editor pages use exists, and every collection has a name', () => {
     const strings = flattenMessages(readFileSync(join(contentRoot, 'messages/en.yml'), 'utf8'))
     const pages = resolve(__dirname, '../../../packages/engine/app')
-    const sourceText = ['pages/editor/index.vue', 'pages/editor/edit.vue', 'pages/editor/edits.vue', 'pages/editor/strings.vue', 'pages/editor/new.vue', 'components/editor/Yaml.vue', 'components/site/AccountButton.vue']
+    const sourceText = ['pages/editor/index.vue', 'pages/editor/edit.vue', 'pages/editor/edits.vue', 'pages/editor/strings.vue', 'pages/editor/new.vue', 'components/editor/Yaml.vue', 'components/editor/PagePreview.vue', 'components/site/AccountButton.vue']
       .map(f => readFileSync(join(pages, f), 'utf8')).join(' ')
     const keys = [...new Set([...sourceText.matchAll(/'(editor\.[a-z_.]+)'/g)].map(m => m[1]!))]
     const dynamic = [

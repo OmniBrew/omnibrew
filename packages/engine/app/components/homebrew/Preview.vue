@@ -4,13 +4,17 @@
  * draft placed on one as a player would (equipped, learned, taken as a feat), and "What
  * changes": the sample's sheet with and without it, line by line. Recomputed as the player
  * types (a sheet takes 1–7 ms); a draft the rules can't compute keeps the last result.
+ *
+ * The content editor (plan/33 §1.6) passes `replaces`: the edited record's id. The draft then
+ * takes that record's place (under its own id, so records naming it still find it), and
+ * "before" is the sample without it, so a class feature or trait shows what it does too.
  */
 import { homebrew as gameHomebrew } from '#game-client'
-import { placeRecord, sampleCharacter, sheetSummary, type PreviewSample } from '@omnibrew/engine/rules'
+import { placeRecord, previewBase, sampleCharacter, sheetSummary, type PreviewSample } from '@omnibrew/engine/rules'
 import { diffSummaries, mergeHomebrew } from '../../utils/homebrew'
 
 type Rec = Record<string, unknown>
-const props = defineProps<{ collection: string, record: Rec }>()
+const props = defineProps<{ collection: string, record: Rec, replaces?: string }>()
 const { t, te } = useI18n()
 const hb = useHomebrewRules()
 
@@ -43,13 +47,25 @@ watchEffect(() => {
   if (!loaded || !s || !hb.records) return
   try {
     const itemKind = hb.itemKinds[props.collection]
-    const draft = { ...props.record, id: PREVIEW_ID }
-    const records = mergeHomebrew(hb.records, [{ id: PREVIEW_ID, kind: props.collection, data: draft }], hb.itemKinds)
-    const rules = loaded.withRecords(records)
-    const base = sampleCharacter(s, rules.content, loaded.game.def, level.value, klass.value ?? s.class)
-    const record = { ...draft, ...(itemKind ? { kind: itemKind } : {}) }
+    const id = props.replaces ?? PREVIEW_ID
+    const record = { ...props.record, id, ...(itemKind ? { kind: itemKind } : {}) }
+    let without = hb.records
+    let withIt: typeof hb.records
+    if (props.replaces) {
+      // Content being edited: the draft in the record's place, not beside it.
+      const rest = new Map(hb.records.get(props.collection))
+      rest.delete(props.replaces)
+      without = new Map(hb.records).set(props.collection, rest)
+      withIt = new Map(without).set(props.collection, new Map(rest).set(id, record))
+    }
+    else withIt = mergeHomebrew(hb.records, [{ id, kind: props.collection, data: { ...props.record, id } }], hb.itemKinds)
+    const rules = loaded.withRecords(withIt)
+    const rulesWithout = loaded.withRecords(without)
+    const b = previewBase(props.collection, record, level.value, klass.value ?? s.class)
+    const base = sampleCharacter(s, rules.content, loaded.game.def, b.level, b.klass)
+    if (b.species) base.species = b.species
     const placed = placeRecord(base, props.collection, record, rules.content) ?? gameHomebrew?.place?.(base, props.collection, record, rules.content) ?? null
-    const before = sheetSummary(rules.sheet(base))
+    const before = sheetSummary(rulesWithout.sheet(base))
     const after = placed ? sheetSummary(rules.sheet(placed)) : before
     result.value = { changes: diffSummaries(before, after), placed: Boolean(placed) }
     failed.value = false

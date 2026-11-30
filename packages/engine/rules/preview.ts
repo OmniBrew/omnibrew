@@ -70,6 +70,28 @@ export function placeRecord(character: Character, collection: string, record: Re
     c.powers.push({ id, class: c.classes[0]?.id ?? null, advancement: null })
     return c
   }
+  if (collection === 'class-features') {
+    // The feature applies by class, level and subclass: the sample has to be of its class at
+    // its level (`previewBase`), and takes its subclass. The rules with and without the
+    // record are the difference.
+    const klass = c.classes.find(k => k.id === record.klass)
+    if (!klass || klass.levels < Number(record.level ?? 1)) return null
+    if (typeof record.subclass === 'string') klass.subclass = record.subclass
+    return c
+  }
+  if (collection === 'species' || collection === 'subspecies') {
+    c.species = id
+    return c
+  }
+  if (collection === 'traits') {
+    // A trait applies to the species it lists: the sample is one of them (`previewBase`).
+    const species = Array.isArray(record.species) ? record.species.map(String) : []
+    return c.species && species.includes(c.species) ? c : null
+  }
+  if (collection === 'backgrounds') {
+    c.background = id
+    return c
+  }
   if (collection === 'feats') {
     const klass = c.classes[0]
     const data = klass ? content.get('classes', klass.id) : undefined
@@ -80,4 +102,14 @@ export function placeRecord(character: Character, collection: string, record: Re
     return c
   }
   return null
+}
+
+/**
+ * What the sample must be for a record that applies by who the character is, not by what it
+ * picks: a class feature needs its class at its level, a trait one of its species.
+ */
+export function previewBase(collection: string, record: Rec, level: number, klass: string): { level: number, klass: string, species?: string } {
+  if (collection === 'class-features' && typeof record.klass === 'string') return { level: Math.max(level, Number(record.level ?? 1)), klass: record.klass }
+  if (collection === 'traits' && Array.isArray(record.species) && record.species.length) return { level, klass, species: String(record.species[0]) }
+  return { level, klass }
 }

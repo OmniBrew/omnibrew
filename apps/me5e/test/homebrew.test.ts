@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createRules, placeRecord, sampleCharacter, sheetSummary, type Rec } from '@omnibrew/engine/rules'
+import { createRules, placeRecord, previewBase, sampleCharacter, sheetSummary, type Rec } from '@omnibrew/engine/rules'
 import { createGame, type FieldDef } from '@omnibrew/engine/schemas'
 import { validateRecord } from '@omnibrew/engine/validator/record'
 import { describe, expect, it } from 'vitest'
@@ -125,6 +125,37 @@ describe('the preview', () => {
     const { before, after } = diff('feats', { id: ID, name: 'Tough Hide', mechanics: [{ type: 'resistance', value: 'fire' }, { type: 'ac', bonus: { type: 'flat', value: 1 } }] })
     expect(Number(after.get('ac'))).toBe(Number(before.get('ac')) + 1)
     expect(after.get('defense.resistance')).toBe('fire')
+  })
+
+  // The content editor's preview (plan/33 §1.6): records that apply by who the character is.
+  // As the component does: "before" is the rules without the record, the sample is what
+  // `previewBase` says (the feature's class and level, the trait's species).
+  const byWho = (collection: string, record: Rec, level = 1) => {
+    const rules = rulesWith(collection, record)
+    const b = previewBase(collection, record, level, soldier.class)
+    const base = sampleCharacter(soldier, rules.content, me5eDefinition, b.level, b.klass)
+    if (b.species) base.species = b.species
+    const placed = placeRecord(base, collection, record, rules.content)
+    expect(placed).not.toBeNull()
+    const before = new Map(sheetSummary(createRules(game, records).sheet(base)).map(l => [l.key, l.value]))
+    const after = new Map(sheetSummary(rules.sheet(placed!)).map(l => [l.key, l.value]))
+    return { base, before, after }
+  }
+
+  it('shows a class feature on a sample of its class at its level', () => {
+    const { base, before, after } = byWho('class-features', { id: ID, name: 'Hardened', klass: 'soldier', level: 3, mechanics: [{ type: 'ac', bonus: { type: 'flat', value: 2 } }] })
+    expect(base.classes[0]).toMatchObject({ id: 'soldier', levels: 3 })
+    expect(Number(after.get('ac'))).toBe(Number(before.get('ac')) + 2)
+    expect(previewBase('class-features', { klass: 'adept', level: 11 }, 5, 'soldier')).toEqual({ level: 11, klass: 'adept' })
+  })
+
+  it('shows a trait on a sample of its species, and a background taken', () => {
+    const trait = byWho('traits', { id: ID, name: 'Cold Blooded', species: ['human'], mechanics: [{ type: 'resistance', value: 'cold' }] })
+    expect(trait.base.species).toBe('human')
+    expect(trait.after.get('defense.resistance')).toBe('cold')
+    expect(trait.before.get('defense.resistance')).toBeUndefined()
+    const background = byWho('backgrounds', { id: ID, name: 'Spacer', mechanics: [{ type: 'resistance', value: 'fire' }] })
+    expect(background.after.get('defense.resistance')).toBe('fire')
   })
 
   it('puts a weapon mod on a weapon it fits', () => {
