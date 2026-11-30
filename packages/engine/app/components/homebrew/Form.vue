@@ -9,7 +9,8 @@ import type { FieldDef, HomebrewKindDef } from '@omnibrew/engine/schemas'
 import { fieldShown, getPath, setPath } from '../../utils/homebrew'
 
 type Rec = Record<string, unknown>
-const props = defineProps<{ kind: HomebrewKindDef, record: Rec, errors: Record<string, string[]>, readonly?: boolean }>()
+/** `replaces`: the content editor's record id, for the preview (plan/33 §1.6). */
+const props = defineProps<{ kind: HomebrewKindDef, record: Rec, errors: Record<string, string[]>, readonly?: boolean, replaces?: string }>()
 const emit = defineEmits<{ update: [record: Rec] }>()
 const { t } = useI18n()
 
@@ -53,7 +54,7 @@ const set = (path: string, value: unknown) => emit('update', setPath(props.recor
           <HomebrewField v-else :field="f" :record="record" :errors="errorsOf(f)" :class="wide(f) ? 'sm:col-span-2' : ''" @update="r => emit('update', r)" />
         </template>
       </fieldset>
-      <HomebrewPreview v-else :collection="kind.collection" :record="record" />
+      <HomebrewPreview v-else :collection="kind.collection" :record="record" :replaces="replaces" />
       <UAlert v-if="otherErrors.length" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="t('homebrew.other_errors')">
         <template #description>
           <ul class="list-disc ps-4">
@@ -69,7 +70,7 @@ const set = (path: string, value: unknown) => emit('update', setPath(props.recor
         <h2 class="mb-3 font-label font-semibold text-highlighted">
           {{ t('homebrew.tabs.preview') }}
         </h2>
-        <HomebrewPreview :collection="kind.collection" :record="record" />
+        <HomebrewPreview :collection="kind.collection" :record="record" :replaces="replaces" />
       </div>
     </aside>
   </div>

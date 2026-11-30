@@ -182,7 +182,13 @@ const tabs = computed(() => [
   ...(kind.value ? [{ label: t('editor.tabs.form'), value: 'form', icon: 'i-lucide-list' }] : []),
   { label: t('editor.tabs.yaml'), value: 'yaml', icon: 'i-lucide-braces' },
   ...(!formHasBody.value ? [{ label: t('editor.tabs.text'), value: 'text', icon: 'i-lucide-text' }] : []),
+  ...(!kind.value && target.value && SHEET_PREVIEW.includes(target.value.collection) ? [{ label: t('editor.tabs.sheet'), value: 'sheet', icon: 'i-lucide-user-round' }] : []),
+  { label: t('editor.tabs.page'), value: 'page', icon: 'i-lucide-eye' },
 ])
+/** Collections without a form whose effect the sample-character preview can show (plan/33 §1.6). */
+const SHEET_PREVIEW = ['class-features', 'species', 'subspecies', 'traits', 'backgrounds']
+/** The record the previews replace: none for a new one. */
+const replaces = computed(() => (isNew.value ? undefined : target.value?.id))
 watch(kind, k => (tab.value = k ? 'form' : 'yaml'), { immediate: true })
 const update = (record: Rec) => (draft.value = record)
 const updateFields = (fields: Rec) => (draft.value = { ...fields, id: draft.value.id, ...(draft.value.body ? { body: draft.value.body } : {}) })
@@ -377,9 +383,11 @@ const collectionLabel = (c: string) => (te(`editor.collections.${c}`) ? t(`edito
             <UAlert v-if="myName === ''" color="warning" variant="subtle" icon="i-lucide-user-round" :title="t('editor.no_name')" :description="t('editor.no_name_text')" :actions="[{ label: t('auth.profile_title'), to: '/profile', variant: 'outline' }]" />
 
             <UTabs v-model="tab" :items="tabs" :content="false" />
-            <HomebrewForm v-if="tab === 'form' && kind" :kind="kind" :record="draft" :errors="errorsByPath" @update="update" />
+            <HomebrewForm v-if="tab === 'form' && kind" :kind="kind" :record="draft" :errors="errorsByPath" :replaces="replaces" @update="update" />
             <EditorYaml v-else-if="tab === 'yaml'" :record="draft" @update="updateFields" />
             <HomebrewMarkdown v-else-if="tab === 'text'" :model-value="String(draft.body ?? '')" @update:model-value="updateBody" />
+            <HomebrewPreview v-else-if="tab === 'sheet'" :collection="target.collection" :record="draft" :replaces="replaces" />
+            <EditorPagePreview v-else-if="tab === 'page'" :collection="target.collection" :record="draft" />
 
             <section v-if="issues.length" :aria-label="t('editor.problems')" class="rounded-md border border-default p-4">
               <h2 class="mb-2 font-label font-semibold text-highlighted">

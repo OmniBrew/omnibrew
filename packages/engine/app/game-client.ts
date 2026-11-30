@@ -55,3 +55,20 @@ export interface HomebrewParts {
 }
 
 export const homebrew: HomebrewParts | null = null
+
+/** A game's component for a record page's body, and the prop it takes the record as (`power`). */
+export interface EditorPage {
+  component: Component
+  prop: string
+}
+
+/**
+ * The game's parts for the content editor (plan/33 §1.6): the components its record pages use,
+ * by collection, so the editor's page preview shows a draft as the site will. A collection
+ * without one gets the engine's plain preview (its title and text).
+ */
+export interface EditorParts {
+  pages: Record<string, EditorPage>
+}
+
+export const editor: EditorParts | null = null
