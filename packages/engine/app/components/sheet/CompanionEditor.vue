@@ -71,7 +71,7 @@ function remove() {
   <UModal v-model:open="open" :title="t('sheet.companions.edit', { name: c?.name ?? '' })" fullscreen>
     <template #body>
       <div v-if="c" class="mx-auto flex max-w-3xl flex-col gap-4">
-        <UTabs v-model="tab" :items="tabs" :content="false" class="max-sm:[&_[role=tablist]]:grid max-sm:[&_[role=tablist]]:grid-cols-3" />
+        <UTabs v-model="tab" :items="tabs" :content="false" :ui="{ indicator: 'max-sm:hidden', trigger: 'max-sm:data-[state=active]:bg-primary max-sm:data-[state=active]:text-inverted' }" class="max-sm:[&_[role=tablist]]:grid max-sm:[&_[role=tablist]]:grid-cols-3" />
 
         <!-- Name & Image -->
         <div v-if="tab === 'name'" class="grid gap-4">

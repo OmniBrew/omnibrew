@@ -14,6 +14,8 @@ const items = computed<DropdownMenuItem[][]>(() => [
     { label: t('characters.title'), icon: 'i-lucide-users-round', to: '/characters' },
     { label: t('bookmarks_title'), icon: 'i-lucide-bookmark', to: '/bookmarks' },
     { label: t('homebrew.my_title'), icon: 'i-lucide-flask-conical', to: '/homebrew/my-homebrew' },
+    // The content editor (plan/33): only for its Cognito groups (the pages and the API check again).
+    ...(session.user?.groups.some(g => g === 'editors' || g === 'admins') ? [{ label: t('editor.title'), icon: 'i-lucide-file-pen-line', to: '/editor' }] : []),
   ],
   [{ label: t('auth.sign_out'), icon: 'i-lucide-log-out', onSelect: () => session.logOut() }],
 ])

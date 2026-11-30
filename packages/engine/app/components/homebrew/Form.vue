@@ -33,8 +33,10 @@ const set = (path: string, value: unknown) => emit('update', setPath(props.recor
 <template>
   <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
     <div class="flex min-w-0 flex-col gap-4">
-      <UTabs v-model="tab" :items="tabs" :content="false" class="max-sm:[&_[role=tablist]]:grid max-sm:[&_[role=tablist]]:grid-cols-3" />
-      <fieldset v-if="group" :disabled="readonly" class="grid gap-4 sm:grid-cols-2">
+      <!-- On phones the tabs wrap into a 3-column grid (B83); the sliding indicator can't follow a grid, so the active tab gets its own background there. -->
+      <UTabs v-model="tab" :items="tabs" :content="false" :ui="{ indicator: 'max-sm:hidden', trigger: 'max-sm:data-[state=active]:bg-primary max-sm:data-[state=active]:text-inverted' }" class="max-sm:[&_[role=tablist]]:grid max-sm:[&_[role=tablist]]:grid-cols-3" />
+      <!-- minmax(0, 1fr) and min-w-0: a long select value must not widen the page on phones. -->
+      <fieldset v-if="group" :disabled="readonly" class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <legend class="sr-only">
           {{ t(group.title) }}
         </legend>

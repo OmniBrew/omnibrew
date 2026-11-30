@@ -70,13 +70,16 @@ export default defineNuxtConfig({
     '/bookmarks': { ssr: false },
     '/homebrew': { ssr: false },
     '/homebrew/**': { ssr: false },
+    // The content editor (plan/33): editors and admins only, in the browser.
+    '/editor': { ssr: false },
+    '/editor/**': { ssr: false },
     // The generators roll in the browser, from the rules bundle (prerendered shells, found by the crawler).
     '/generators/**': { ssr: false },
   },
 
   nitro: {
     prerender: {
-      routes: ['/characters', '/characters/sheet', '/characters/builder', '/bookmarks', '/homebrew', '/homebrew/my-homebrew', '/homebrew/view', '/homebrew/edit'],
+      routes: ['/characters', '/characters/sheet', '/characters/builder', '/bookmarks', '/homebrew', '/homebrew/my-homebrew', '/homebrew/view', '/homebrew/edit', '/editor', '/editor/edit', '/editor/edits'],
       // Content links to pages that never existed (the live site 404s too; plan/14).
       ignore: ['/guide/encounter-creation'],
     },

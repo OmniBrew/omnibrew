@@ -30,7 +30,8 @@ describe.skipIf(!has)('content editor on ME content (local)', () => {
       const file = readRecordFile(text)
       expect(file.errors, path).toEqual([])
       const id = parseRecordPath(sources, path)!.id
-      const out = writeRecordFile(recordFile(structuredClone(fileRecord(file, id)), file.crlf))
+      // Through JSON, as the editor's form state copies it (changelog dates must survive).
+      const out = writeRecordFile(recordFile(JSON.parse(JSON.stringify(fileRecord(file, id))), file.crlf))
       if (out !== text) {
         changed.push(path)
         // The exception changes quote style only: it reads back equal and writes stably.
@@ -46,13 +47,14 @@ describe.skipIf(!has)('content editor on ME content (local)', () => {
     for (const { path } of files) expect(checkEditPath(sources, DEFAULT_EDITOR_ACCESS, path, ['editors']).ok, path).toBe(true)
   })
 
-  it('content mode finds no errors in today’s content (what CI accepts, the editor accepts)', () => {
+  it('content mode finds no errors or warnings in today’s content (what CI accepts, the editor accepts)', () => {
     const errors: string[] = []
     for (const [collection, recs] of loaded.records) {
       const derived = new Set((loaded.derivedIds as Record<string, string[]>)[collection] ?? [])
       for (const [id, rec] of recs) {
         if (derived.has(id)) continue
-        for (const i of validateRecord(game, collection, rec, loaded.records, { content: true })) if (i.severity === 'error') errors.push(`${collection}/${id}: ${i.message}`)
+        // The editor blocks warnings too, so today's content must have none.
+        for (const i of validateRecord(game, collection, rec, loaded.records, { content: true })) if (i.severity !== 'info') errors.push(`${collection}/${id}: ${i.severity} ${i.message}`)
       }
     }
     expect(errors).toEqual([])
@@ -80,5 +82,20 @@ describe.skipIf(!has)('content editor on ME content (local)', () => {
     const problems = [...flattenMessages(text)].flatMap(([k, v]) => messageProblems(v).map(p => `${k}: ${p}`))
     expect(problems).toEqual([])
     expect(checkEditPath(sources, DEFAULT_EDITOR_ACCESS, 'messages/en.yml', ['editors']).ok).toBe(false)
+  })
+
+  it('every string the editor pages use exists, and every collection has a name', () => {
+    const strings = flattenMessages(readFileSync(join(contentRoot, 'messages/en.yml'), 'utf8'))
+    const pages = resolve(__dirname, '../../../packages/engine/app')
+    const sourceText = ['pages/editor/index.vue', 'pages/editor/edit.vue', 'pages/editor/edits.vue', 'components/editor/Yaml.vue', 'components/site/AccountButton.vue']
+      .map(f => readFileSync(join(pages, f), 'utf8')).join(' ')
+    const keys = [...new Set([...sourceText.matchAll(/'(editor\.[a-z_.]+)'/g)].map(m => m[1]!))]
+    const dynamic = [
+      ...['open', 'draft', 'merged', 'closed'].map(s => `editor.edits.state.${s}`),
+      ...['approved', 'changes_requested', 'commented', 'dismissed'].map(s => `editor.edits.review.${s}`),
+      ...Object.keys(sources).map(c => `editor.collections.${c}`),
+    ]
+    const has = (k: string) => strings.has(k) || [...strings.keys()].some(x => x.startsWith(`${k}.`))
+    expect([...keys, ...dynamic].filter(k => !has(k))).toEqual([])
   })
 })
