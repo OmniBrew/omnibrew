@@ -5,7 +5,7 @@ import {
   canEdit, changedPaths, checkEditPath, commitMessage, DEFAULT_EDITOR_ACCESS, deleteBlockers, editMessages, editorBranch,
   editorCollections, editorRecords, fileRecord, flattenMessages, isEditorBranch, isPlainPath, isRecordId, mergeRecords,
   messageProblems, parseRecordPath, prBody, prTitle, readEditorMarker, readRecordFile, recordFile, recordPath, replyBody,
-  resolveConflicts, safeText, slugId, uniqueId, writeRecordFile, ZWSP,
+  resolveConflicts, safeText, slugId, uniqueId, writeRecordFile, ZWSP, addToNavigation, navigationChapters, navigationIds, navigationPath, removeFromNavigation,
 } from '../editor'
 import sw5eFixture from '../fixtures/sw5e/game'
 import { loadRecords } from '../rules/load'
@@ -283,5 +283,35 @@ describe('editor bundle and checks', () => {
       expect(statSync(dir).isDirectory()).toBe(true)
       for (const name of readdirSync(dir)) expect(recordPath(sources, collection, name.replace(/\.md$/, ''))).toBe(`${source.dir}/${name}`)
     }
+  })
+})
+
+describe('tables of contents', () => {
+  const nav = ['chapters:', '  - id: intro', '    title: manual.intro', '    sections:', '      - id: about', '        sections: []', '        is_new: true', '      - id: rules', '        sections:', '          - id: rules-dice', '            sections: []', '  - id: gear', '    title: manual.gear', '    sections: []', ''].join('\r\n')
+
+  it('lists chapters with their top-level sections, and every id', () => {
+    expect(navigationChapters(nav)).toEqual([{ id: 'intro', title: 'manual.intro', sections: ['about', 'rules'] }, { id: 'gear', title: 'manual.gear', sections: [] }])
+    expect([...navigationIds(nav)].sort()).toEqual(['about', 'gear', 'intro', 'rules', 'rules-dice'])
+  })
+
+  it('adds an entry after a section, or first, changing only its lines and keeping CRLF', () => {
+    const after = addToNavigation(nav, { chapter: 'intro', after: 'about', id: 'new-page' })
+    expect(after.split('\r\n').slice(7, 9)).toEqual(['      - id: new-page', '        sections: []'])
+    expect(after.split('\r\n').length).toBe(nav.split('\r\n').length + 2)
+    expect(navigationChapters(addToNavigation(nav, { chapter: 'intro', after: null, id: 'x' }))[0]!.sections[0]).toBe('x')
+    expect(navigationChapters(addToNavigation(nav, { chapter: 'gear', after: null, id: 'x' }))[1]!.sections).toEqual(['x'])
+  })
+
+  it('refuses a listed id, an unknown chapter or section', () => {
+    expect(() => addToNavigation(nav, { chapter: 'intro', after: null, id: 'rules-dice' })).toThrow(/already/)
+    expect(() => addToNavigation(nav, { chapter: 'nope', after: null, id: 'x' })).toThrow(/chapter/)
+    expect(() => addToNavigation(nav, { chapter: 'intro', after: 'nope', id: 'x' })).toThrow(/section/)
+  })
+
+  it('removes an id wherever it is, and back to the same bytes', () => {
+    expect(removeFromNavigation(addToNavigation(nav, { chapter: 'intro', after: 'about', id: 'new-page' }), 'new-page')).toBe(nav)
+    expect(navigationIds(removeFromNavigation(nav, 'rules-dice')).has('rules-dice')).toBe(false)
+    expect(removeFromNavigation(nav, 'missing')).toBe(nav)
+    expect(navigationPath('manual')).toBe('content/navigation/manual.yml')
   })
 })
