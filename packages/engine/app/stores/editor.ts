@@ -66,7 +66,10 @@ export const useContentEditor = defineStore('contentEditor', () => {
   })
 
   /** The homebrew form for a collection, when the game has one (plan/33 §1.5). */
-  const formFor = (collection: string) => game.value?.def.homebrew?.kinds.find(k => k.collection === collection) ?? null
+  const formFor = (collection: string) => {
+    const hb = game.value?.def.homebrew
+    return hb?.kinds.find(k => k.collection === collection) ?? hb?.contentKinds?.find(k => k.collection === collection) ?? null
+  }
 
   return { access, groups, allowed, isAdmin, game, records, derived, error, load, sources, pathOf, entries, formFor }
 })

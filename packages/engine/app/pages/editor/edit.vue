@@ -11,8 +11,9 @@
 import type { FileResult, SubmitResult } from '@omnibrew/engine/editor/server'
 import { addToNavigation, deleteBlockers, fileRecord, mergeRecords, navigationChapters, navigationIds, navigationPath, parseRecordPath, readRecordFile, recordFile, removeFromNavigation, resolveConflicts, writeRecordFile, type MergeResult, type NavChapter } from '@omnibrew/engine/editor'
 import { validateRecord } from '@omnibrew/engine/validator/record'
+import { EDITOR_CONTEXT } from '../../utils/editor-context'
 import { browserStorage, createDraftStore } from '../../utils/editor-drafts'
-import { cloneData, newHomebrewRecord } from '../../utils/homebrew'
+import { cloneData } from '../../utils/homebrew'
 
 type Rec = Record<string, unknown>
 const { t, te } = useI18n()
@@ -24,6 +25,17 @@ const hb = useHomebrewRules()
 const toast = useToast()
 
 useSeoMeta({ title: () => t('editor.edit_title'), robots: 'noindex' })
+
+// The shared form components edit effects without a form as YAML, and copy effects, in the editor.
+provide(EDITOR_CONTEXT, {
+  get records() {
+    return editor.records ?? new Map()
+  },
+  nameOf: (collection: string, id: string) => {
+    const r = editor.records?.get(collection)?.get(id)
+    return String(r?.name ?? r?.title ?? id)
+  },
+})
 
 const path = computed(() => (typeof route.query.path === 'string' ? route.query.path : ''))
 const pr = computed(() => (typeof route.query.pr === 'string' && /^\d+$/.test(route.query.pr) ? Number(route.query.pr) : null))
@@ -66,8 +78,7 @@ async function newRecord(collection: string, id: string): Promise<Rec> {
     }
   }
   const form = editor.formFor(collection)
-  const fields = form ? newHomebrewRecord(form, newName) : { [key]: newName }
-  return { ...fields, id }
+  return { ...form?.defaults(), [key]: newName, id }
 }
 
 async function load() {

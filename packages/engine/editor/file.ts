@@ -63,6 +63,9 @@ export function recordFile(record: Record<string, unknown>, crlf: boolean): Reco
   return { attributes, body: typeof body === 'string' ? body : '', crlf }
 }
 
+/** Block YAML as content files hold it (an effect in the editor's YAML box). */
+export { stringifyYaml }
+
 /** A record's fields as the YAML between its `---` lines (the editor's "Fields (YAML)" tab). */
 export function fieldsYaml(record: Record<string, unknown>): string {
   const { id: _id, body: _body, ...attributes } = record

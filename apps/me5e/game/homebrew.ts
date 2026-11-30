@@ -21,7 +21,127 @@ const basics = (extra: ReturnType<typeof f>[] = []): FieldGroup => ({
 const description: FieldGroup = { title: 'homebrew.tabs.description', fields: [f('body', 'homebrew.fields.body', { kind: 'markdown' }, { help: 'homebrew.fields.body_help' })] }
 const effects: FieldGroup = { title: 'homebrew.tabs.effects', fields: [f('mechanics', 'homebrew.fields.effects', { kind: 'effects' }, { help: 'homebrew.fields.effects_help' })] }
 
+/** A field of the content editor's forms (labels `editor.fields.*`). */
+const ef = (path: string, label: string, input: Parameters<typeof f>[2], extra: Parameters<typeof f>[3] = {}) => f(path, `editor.fields.${label}`, input, extra)
+const named = (extra: ReturnType<typeof f>[] = []): FieldGroup => ({ title: 'homebrew.tabs.basics', fields: [f('name', 'homebrew.fields.name', { kind: 'text' }, { required: true }), ...extra] })
+const titled = (extra: ReturnType<typeof f>[] = []): FieldGroup => ({ title: 'homebrew.tabs.basics', fields: [ef('title', 'title', { kind: 'text' }, { required: true }), ...extra] })
+const bodyOnly: FieldGroup = { title: 'homebrew.tabs.description', fields: [f('body', 'homebrew.fields.body', { kind: 'markdown' })] }
+
+/**
+ * Forms only the content editor uses (plan/33 §1.5): official content players can't write as
+ * homebrew. Fields a form leaves out stay in the record (the editor's Fields (YAML) tab shows
+ * them all); species, set bonuses, vehicles, classes and the bestiary are YAML only for now.
+ */
+const meContentKinds: HomebrewDefinition['kinds'] = [
+  {
+    collection: 'class-features',
+    icon: 'i-lucide-graduation-cap',
+    defaults: () => ({ level: 1 }),
+    groups: [named([
+      ef('klass', 'klass', { kind: 'record', collection: 'classes' }, { required: true }),
+      ef('level', 'level', { kind: 'number', min: 1, max: 20 }, { required: true }),
+      ef('subclass', 'subclass', { kind: 'record', collection: 'subclasses' }, { help: 'editor.fields.subclass_help' }),
+    ]), effects, bodyOnly],
+  },
+  {
+    collection: 'traits',
+    icon: 'i-lucide-dna',
+    defaults: () => ({ mechanics: [] }),
+    groups: [named([ef('species', 'species', { kind: 'record', collection: 'species', multiple: true }, { required: true })]), effects, bodyOnly],
+  },
+  {
+    collection: 'edges',
+    icon: 'i-lucide-git-branch',
+    defaults: () => ({ mechanics: [] }),
+    groups: [named([ef('type', 'edge_type', { kind: 'enum', enum: 'edgeTypes' }, { required: true, help: 'editor.fields.edge_type_help' })]), effects, bodyOnly],
+  },
+  {
+    collection: 'backgrounds',
+    icon: 'i-lucide-scroll-text',
+    defaults: () => ({ startingCredits: 1000, mechanics: [] }),
+    groups: [named([ef('startingCredits', 'starting_credits', { kind: 'number', min: 0, step: 100 })]), effects, bodyOnly],
+  },
+  {
+    collection: 'subclasses',
+    icon: 'i-lucide-split',
+    defaults: () => ({}),
+    groups: [named([
+      ef('klass', 'klass', { kind: 'record', collection: 'classes' }, { required: true }),
+      ef('author', 'author', { kind: 'text' }),
+    ]), bodyOnly],
+  },
+  {
+    collection: 'conditions',
+    icon: 'i-lucide-activity',
+    defaults: () => ({}),
+    groups: [named(), bodyOnly],
+  },
+  {
+    collection: 'skills',
+    icon: 'i-lucide-target',
+    defaults: () => ({ link: 'str', is_new: false }),
+    groups: [named([
+      ef('link', 'ability', { kind: 'enum', enum: 'abilities', labels: 'abilities.{v}.title' }, { required: true }),
+      ef('is_new', 'is_new', { kind: 'boolean' }),
+    ]), bodyOnly],
+  },
+  {
+    collection: 'actions',
+    icon: 'i-lucide-zap',
+    defaults: () => ({ type: 'action' }),
+    groups: [named([ef('type', 'action_type', { kind: 'choice', options: ['action', 'bonus_action', 'reaction'], labels: 'editor.fields.action_types.{v}' }, { required: true })]), bodyOnly],
+  },
+  {
+    collection: 'tool-profs',
+    icon: 'i-lucide-wrench',
+    defaults: () => ({}),
+    groups: [named([ef('type', 'tool_type', { kind: 'choice', options: ['artisan', 'starship'], labels: 'editor.fields.tool_types.{v}' }, { help: 'editor.fields.tool_type_help' })]), bodyOnly],
+  },
+  {
+    collection: 'weapon-properties',
+    icon: 'i-lucide-tag',
+    defaults: () => ({ is_new: false }),
+    groups: [named([
+      ef('takesValue', 'takes_value', { kind: 'boolean' }, { help: 'editor.fields.takes_value_help' }),
+      ef('is_new', 'is_new', { kind: 'boolean' }),
+    ]), bodyOnly],
+  },
+  {
+    collection: 'ship-upgrades',
+    icon: 'i-lucide-rocket',
+    defaults: () => ({ cost: '0', prerequisite: '-', system: '-' }),
+    groups: [named([
+      ef('system', 'system', { kind: 'text' }),
+      f('prerequisite', 'homebrew.fields.prerequisite', { kind: 'text' }),
+      ef('cost', 'cost_text', { kind: 'text' }),
+    ]), bodyOnly],
+  },
+  { collection: 'manual', icon: 'i-lucide-book-open', defaults: () => ({}), groups: [titled(), bodyOnly] },
+  { collection: 'guide', icon: 'i-lucide-map', defaults: () => ({}), groups: [titled(), bodyOnly] },
+  {
+    collection: 'changelog',
+    icon: 'i-lucide-history',
+    defaults: () => ({ date: new Date().toISOString().slice(0, 10) }),
+    groups: [titled([
+      ef('description', 'description', { kind: 'text', long: true }),
+      ef('date', 'date', { kind: 'text', placeholder: 'YYYY-MM-DD' }, { required: true }),
+      f('image', 'homebrew.fields.image', { kind: 'text' }),
+    ]), bodyOnly],
+  },
+  {
+    collection: 'attributions',
+    icon: 'i-lucide-image',
+    defaults: () => ({}),
+    groups: [titled([
+      ef('attribution', 'attribution', { kind: 'text', long: true }, { required: true }),
+      ef('path', 'path', { kind: 'text' }),
+      ef('source', 'source', { kind: 'text' }),
+    ])],
+  },
+]
+
 export const meHomebrew: HomebrewDefinition = {
+  contentKinds: meContentKinds,
   kinds: [
     {
       collection: 'weapons',
